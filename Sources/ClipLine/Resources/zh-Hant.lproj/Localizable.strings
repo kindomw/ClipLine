@@ -1,0 +1,141 @@
+/* Chinese (Traditional). */
+
+/* AppDelegate */
+"Let ClipLine handle your screenshots?" = "讓 ClipLine 接手你的截圖？";
+"Screenshots will hang on the line the instant you take them, without the floating thumbnail, and will not pile up on your Desktop. Drag one to a folder to keep it, or discard it with the cross. You can turn this off from the menu bar, and your settings come back when ClipLine quits." = "你截圖的那一瞬間，圖片就會掛到晾衣繩上——沒有懸浮縮圖，也不會堆到桌面上。拖進資料夾即保留，按叉即丟棄。隨時可以從選單列關閉，退出 ClipLine 後你的設定會自動還原。";
+"Turn on" = "開啟";
+"Not now" = "以後再說";
+"Hide line" = "隱藏晾衣繩";
+"Show line" = "顯示晾衣繩";
+"Take everything down" = "全部取下";
+"Put back" = "掛回去";
+"Screenshots" = "截圖";
+"Handle screenshots" = "接手截圖";
+"Screenshots hang instantly and skip the Desktop" = "截圖即刻掛上，不再經過桌面";
+"Copy each screenshot" = "自動拷貝每張截圖";
+"Each new screenshot goes to the clipboard as it hangs" = "新截圖掛上時即拷貝到剪貼簿";
+"Open screenshots folder" = "開啟截圖資料夾";
+"Sounds" = "音效";
+"Open at login" = "登入時開啟";
+"Check for Updates…" = "檢查更新…";
+"Quit ClipLine" = "結束 ClipLine";
+"Could not change the login setting" = "無法變更登入項目設定";
+"Move ClipLine to the Applications folder and try again." = "請先將 ClipLine 移到「應用程式」資料夾，再試一次。";
+"Keep on line" = "繩上保留";
+"As many as fit" = "放得下的數量";
+"%d photos" = "%d 張";
+"Also watch folders" = "同時監看資料夾";
+"Add Folder…" = "加入資料夾…";
+"Watch" = "監看";
+"Show “%@” in Finder" = "在 Finder 中顯示「%@」";
+"New images saved to this folder will hang on the line." = "儲存到此資料夾的新圖片會掛到晾衣繩上。";
+"Shortcut" = "快速鍵";
+"Change Shortcut…" = "更改快速鍵…";
+"Change Shortcut" = "更改快速鍵";
+"None" = "無";
+"Space" = "空白鍵";
+"Press the new shortcut" = "請按下新的快速鍵";
+"Escape cancels. Delete removes the shortcut." = "按 Esc 取消，按 Delete 移除快速鍵。";
+"Size" = "大小";
+"Small" = "小";
+"Medium" = "中";
+"Large" = "大";
+"Bring the line down" = "放下晾衣繩";
+"When the pointer rests in the menu bar" = "指標停在選單列時";
+"When something new hangs" = "有新內容掛上時";
+"Over full screen apps" = "在全螢幕 App 上";
+"Hang what you copy" = "掛上拷貝的內容";
+"Hang what you copy too?" = "也掛上你拷貝的內容？";
+"Images, text and links you copy can hang on the line as well: text as a note, a link with its site. They stay on this Mac, and nothing is ever kept from a password field. Change it anytime under Hang what you copy in the menu bar." = "你拷貝的圖片、文字和連結也可以掛到繩上：文字會成為一張便條，連結會顯示所屬網站。它們只留在這台 Mac 上，密碼欄位的內容絕不會被保存。隨時可在選單列的「掛上拷貝的內容」中更改。";
+"Images" = "圖片";
+"Text" = "文字";
+"Links" = "連結";
+"Images you copy hang on the line too" = "拷貝的圖片也會掛上繩";
+"ClipLine, hanging copied images" = "ClipLine，正在掛上拷貝的圖片";
+"The line is empty" = "晾衣繩上是空的";
+"%d on the line" = "晾衣繩上有 %d 張";
+
+/* GrabArea */
+"Copy" = "拷貝";
+"Copy Path" = "拷貝路徑";
+"Copy Paths" = "拷貝路徑";
+"Open" = "開啟";
+"Open Link" = "開啟連結";
+"Quick Look" = "快速查看";
+"Markup" = "標記";
+"Show in Finder" = "在 Finder 中顯示";
+"Share…" = "共享…";
+"Save to Desktop" = "儲存到桌面";
+"Discard" = "丟棄";
+"Take down" = "取下";
+"Move to Trash" = "移到垃圾桶";
+"Take down everything to the left" = "取下左側全部";
+"Take down everything to the right" = "取下右側全部";
+
+/* LineView */
+"Take a screenshot and it will hang here" = "截個圖，它就會掛在這裡";
+
+/* PeggedView */
+"Copied" = "已拷貝";
+
+/* Pinning and holding photos */
+"Pin" = "固定";
+"Unpin" = "取消固定";
+"Hold" = "拿在手上";
+"Hang back" = "放回繩上";
+"Hang everything back" = "全部放回繩上";
+"Actual Size" = "實際大小";
+
+/* Selecting photos */
+"%d selected" = "已選取 %d 張";
+"Shift-click to select photos" = "按住 Shift 點按以選取圖片";
+// Save availability
+"Save to Desktop (inbox or Desktop only)" = "儲存到桌面（僅收納資料夾或桌面）";
+
+/* Open at login, offered on each install and update */
+"Open ClipLine at login?" = "登入時開啟 ClipLine？";
+"ClipLine does not open when you log in, so after a restart the line is gone until you open it again." = "ClipLine 不會在登入時開啟，所以重新啟動後，晾衣繩會一直不見，直到你再次開啟它。";
+
+/* Copied text */
+"Text you copy hangs on the line too" = "拷貝的文字也會掛在繩子上";
+"Links you copy hang on the line too" = "拷貝的連結也會掛上繩";
+
+/* Searching the line */
+"Search the line" = "在晾衣繩上搜尋";
+"%d of %d" = "%d / %d";
+
+/* Zoom on hover */
+"Zoom on hover" = "懸停時放大";
+
+"Save what you copy?" = "儲存拷貝的內容？";
+"Clipboard capture" = "剪貼簿擷取";
+"Copied images and videos" = "已開啟圖片與影片";
+"Copied text, links and colors" = "拷貝的文字、連結和顏色";
+"Note history capacity" = "便條歷史容量";
+"%d notes" = "%d 則便條";
+
+"Clipboard history" = "便條歷史";
+"Search notes" = "搜尋便條";
+"Clear search" = "清除搜尋";
+"No matching notes" = "沒有符合的便條";
+"Copied text will appear here" = "拷貝的文字會出現在這裡";
+"Text capture is off" = "文字擷取已關閉";
+"Settings" = "設定";
+"Right-click for Settings" = "按右鍵開啟設定";
+"Delete note" = "刪除便條";
+"Copy the entire note" = "拷貝完整原文";
+"Expand full text" = "展開全文";
+"Collapse text" = "收合全文";
+"Full note text" = "便條全文";
+"Open link in browser" = "在瀏覽器中開啟連結";
+"Unknown app" = "未知 App";
+"%d characters" = "%d 個字元";
+"Close preview" = "關閉預覽";
+"Clipboard note" = "剪貼簿便條";
+"Could not copy this note." = "無法拷貝這則便條。";
+"Could not update note history." = "無法更新便條歷史。";
+"Just now" = "剛剛";
+"%d character" = "%d 個字元";
+"Clothesline" = "晾衣繩";
+"Attachment" = "附件";
+"Copied images and videos appear on the line. Copied text, links and color codes go to local note history. Right-click either menu bar icon to change its capture settings." = "拷貝的圖片和影片會掛上晾衣繩，拷貝的文字、連結和顏色代碼會儲存在本機的便條歷史中。對各自的選單列圖示按右鍵即可更改擷取設定。";
