@@ -19,24 +19,58 @@ extension SelectionChecks {
         let id = model.hang(photo, quietly: true)!
         show(model)
         let card = try grab(photo)
-        let corner = NSPoint(x: GrabView.crossInset + GrabView.crossDiameter / 2,
-                             y: card.bounds.maxY - GrabView.crossInset - GrabView.crossDiameter / 2)
-        let point = card.convert(corner, to: nil)
-        func event(_ type: NSEvent.EventType) -> NSEvent {
+        guard let window = card.window else { throw CheckFailed(message: "The card left the window") }
+        let corner = try grabCorner(of: card)
+        // A click in the middle of the card copies, as it does anywhere else
+        // on the card, and leaves the photo where it is.
+        let middle = card.convert(NSPoint(x: card.bounds.midX, y: card.bounds.midY), to: nil)
+        func event(_ type: NSEvent.EventType, at point: NSPoint) -> NSEvent {
             NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: 0,
-                               windowNumber: card.window!.windowNumber, context: nil,
+                               windowNumber: window.windowNumber, context: nil,
                                eventNumber: 1, clickCount: 1, pressure: 1)!
         }
-        card.mouseExited(with: event(.mouseMoved))
-        card.mouseDown(with: event(.leftMouseDown))
-        card.mouseUp(with: event(.leftMouseUp))
-        try check(model.items.first { $0.id == id }?.falling == false, "The hidden cross cannot intercept a click")
+        // The hidden cross still leaves the card: a click there copies, as a
+        // click anywhere else on the card does, rather than taking it down.
+        let changeCount = pasteboard.changeCount
+        card.mouseExited(with: event(.mouseMoved, at: middle))
+        card.mouseDown(with: event(.leftMouseDown, at: middle))
+        card.mouseUp(with: event(.leftMouseUp, at: middle))
+        // The copy waits out the double click interval; let it finish, then undo it.
+        pump(NSEvent.doubleClickInterval + 0.05)
+        try check(model.items.first { $0.id == id }?.falling == false
+                  && pasteboard.changeCount != changeCount,
+                  "The hidden cross cannot intercept a click")
 
-        card.mouseMoved(with: event(.mouseMoved))
-        card.window?.sendEvent(event(.leftMouseDown))
-        card.window?.sendEvent(event(.leftMouseUp))
+        // Hovering brings the cross out, and it is a control of its own: the
+        // window sends the click to it, not to the card beneath.
+        card.mouseMoved(with: event(.mouseMoved, at: middle))
+        pump(0.05)
+        let cornerInWindow = corner.convert(corner.bounds, to: nil)
+        let cardScreen = window.convertToScreen(card.convert(card.bounds, to: nil))
+        let cornerScreen = window.convertToScreen(cornerInWindow)
+        // The cross sits in the card's top-left corner, the way it is drawn:
+        // inside the card and this far in from its edges. The card tilts, and
+        // the native control does not turn with it, so allow its own width.
+        try check(!corner.isHidden && cardScreen.contains(NSPoint(x: cornerScreen.midX, y: cornerScreen.midY))
+                  && abs(cornerScreen.minX - cardScreen.minX) <= GrabView.crossInset + GrabView.crossDiameter
+                  && abs(cornerScreen.maxY - cardScreen.maxY) <= GrabView.crossInset + GrabView.crossDiameter,
+                  "The visible cross sits where the card's corner is drawn")
+        // A real button runs AppKit's own tracking loop between the press and
+        // the release. The window is not key here, so AppKit would wait for
+        // the release in an event loop the test does not run: performClick
+        // sends the press and the release and runs the action, as a click
+        // would. The first card is the newest, and a click on it copies, so
+        // clear the clipboard first: what follows can then tell the cross's
+        // click from the card's.
+        pasteboard.clearContents()
+        let beforeCross = pasteboard.changeCount
+        corner.performClick(nil)
+        pump(0.1)
         try check(model.items.first { $0.id == id }?.falling == true && !FileManager.default.fileExists(atPath: photo.path),
                   "The visible cross starts the fall and moves the card's file to Trash")
+        // The cross took the click: no copy waits behind it.
+        pump(NSEvent.doubleClickInterval + 0.05)
+        try check(pasteboard.changeCount == beforeCross, "The visible cross never copies the card")
         model.putBack()
         try check(model.liveCount == 1 && FileManager.default.fileExists(atPath: photo.path),
                   "The cross action still supports undo")
@@ -74,8 +108,7 @@ extension SelectionChecks {
         if let view = panel.contentView {
             for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", NSAppearance.Name.darkAqua)] {
                 NSApp.appearance = NSAppearance(named: appearance)
-                pump(0.2)
-                if let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                        if let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
                     view.cacheDisplay(in: view.bounds, to: bitmap)
                     if let color = bitmap.colorAt(x: bitmap.pixelsWide / 2, y: bitmap.pixelsHigh - 20)?
                         .usingColorSpace(.deviceRGB) {

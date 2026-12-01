@@ -56,8 +56,20 @@ struct PeggedView: View {
         return CGSize(width: p.width + Frame.inset * 2, height: p.height + Frame.inset * 2)
     }
 
+    /// Where the cross sits in a card of this size, as it is drawn: this far
+    /// in from the card's top-left corner. The card hangs in a view that is
+    /// not flipped, so its own coordinates put the top at its max Y. GrabView
+    /// draws the cross there; these numbers are its geometry.
+    static func crossFrame(inCardOf size: CGSize) -> CGRect {
+        let card = cardSize(for: size)
+        return CGRect(x: GrabView.crossInset,
+                      y: card.height - GrabView.crossInset - GrabView.crossDiameter,
+                      width: GrabView.crossDiameter, height: GrabView.crossDiameter)
+    }
+
     /// Distance from the top of the hanging view (the clip) to the card.
     static let cardOffsetBelowTop: CGFloat = 26 - 12
+
 
     private var photoSize: CGSize { Self.photoSize(for: item.thumb.size) }
 
@@ -113,25 +125,8 @@ struct PeggedView: View {
             GrabArea(item: item, line: line, onHover: { hovering = $0 })
         }
         .frame(width: photoSize.width + Frame.inset * 2, height: photoSize.height + Frame.inset * 2)
-        .overlay(alignment: .topLeading) {
-            if !item.held && !item.falling && !item.flying {
-                ZStack {
-                    Circle()
-                        .fill(Color.black.opacity(0.72))
-                    Image(systemName: "xmark")
-                        .font(.system(size: 8.5, weight: .bold))
-                        .foregroundStyle(.white)
-                }
-                .frame(width: 18, height: 18)
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.35), lineWidth: 0.5))
-                .contentShape(Circle())
-                .opacity(hovering ? 1.0 : 0.65)
-                .padding(6)
-                .highPriorityGesture(
-                    TapGesture().onEnded { line.removeFromCorner(item.id) }
-                )
-            }
-        }
+        // The corner cross is drawn by GrabView as a button of its own, above
+        // the drag responder, at the place crossFrame gives.
         .contentShape(Rectangle())
         .accessibilityAction(named: Text(L(line.isInInbox(item.id) ? "Move to Trash" : "Take down"))) { line.removeFromCorner(item.id) }
             .overlay(alignment: .bottom) {

@@ -35,19 +35,22 @@ struct AnimatedStatusIcon: View {
     // MARK: - Channel A: Solid Clothesline (实心悬垂线 + 实心铝夹 + 实心相片卡)
 
     private func clothesline(_ context: GraphicsContext, _ ink: GraphicsContext.Shading) {
+        // The rope draws itself in from the left, and nothing is drawn at
+        // rest before it starts: an empty glyph, not a faint one.
         let ropeAmount = Self.drawCurve.value(at: progress(after: 0, over: 0.35))
         if ropeAmount > 0 {
-            var ropeLayer = context
-            ropeLayer.opacity = ropeAmount
-            ropeLayer.stroke(
-                ropeAmount == 1 ? Self.ropePath : Self.ropePath.trimmedPath(from: 0, to: ropeAmount),
+            context.stroke(
+                Self.ropePath.trimmedPath(from: 0, to: ropeAmount),
                 with: ink,
                 style: StrokeStyle(lineWidth: 1.75, lineCap: .round, lineJoin: .round)
             )
         }
 
+        // The card swings as it lands, and comes to rest. A frame at or past
+        // the end of the animation is the resting one: a damped sine only
+        // reaches its rest at infinity, and would draw a frame a pixel off.
         let swayAngle: Double
-        if let elapsed {
+        if let elapsed, elapsed < Self.duration(.line) {
             let t = min(1, max(0, (elapsed - 0.12) / 0.73))
             swayAngle = sin(t * .pi * 2.5) * exp(-t * 3.2) * 7.5
         } else {
@@ -58,6 +61,10 @@ struct AnimatedStatusIcon: View {
             layer.translateBy(x: 12, y: 6.2)
             layer.rotate(by: .degrees(swayAngle))
             layer.translateBy(x: -12, y: -6.2)
+
+            // The clip arrives with the card. Until they do, the layer holds
+            // nothing, so the resting frame is only the rope drawing in.
+            guard progress(after: 0.35, over: 0.5) > 0 else { return }
 
             // Solid photo card
             layer.fill(Self.photoCardPath, with: ink)
@@ -98,8 +105,14 @@ struct AnimatedStatusIcon: View {
     // MARK: - Channel B: Solid Notes (实心折角便签卡 + 负空间镂空文本槽)
 
     private func noteCard(_ context: GraphicsContext, _ ink: GraphicsContext.Shading) {
+        // The card lands with its first line, and nothing is drawn at rest
+        // before it starts: an empty glyph, as the clothesline's rope.
+        let firstLine = Self.drawCurve.value(at: progress(after: 0.14, over: 0.32))
+        guard firstLine > 0 else { return }
+
+        // The card comes to rest at the end of the animation, like the line's.
         let lift: CGFloat
-        if let elapsed {
+        if let elapsed, elapsed < Self.duration(.notes) {
             let t = min(1, max(0, elapsed / 0.55))
             lift = sin(t * .pi) * 1.1
         } else {
@@ -118,14 +131,11 @@ struct AnimatedStatusIcon: View {
                          style: StrokeStyle(lineWidth: 1.45, lineCap: .round, lineJoin: .round))
 
             let lineStroke = StrokeStyle(lineWidth: 1.85, lineCap: .round, lineJoin: .round)
-            let line1Amount = Self.drawCurve.value(at: progress(after: 0.14, over: 0.32))
-            if line1Amount > 0 {
-                layer.stroke(
-                    line1Amount == 1 ? Self.noteLine1 : Self.noteLine1.trimmedPath(from: 0, to: line1Amount),
-                    with: ink,
-                    style: lineStroke
-                )
-            }
+            layer.stroke(
+                firstLine == 1 ? Self.noteLine1 : Self.noteLine1.trimmedPath(from: 0, to: firstLine),
+                with: ink,
+                style: lineStroke
+            )
 
             let line2Amount = Self.drawCurve.value(at: progress(after: 0.28, over: 0.32))
             if line2Amount > 0 {
@@ -167,10 +177,21 @@ struct AnimatedStatusIcon: View {
         p.addLine(to: CGPoint(x: 13.2, y: 16.2))
     }
 
+    /// The glyph as a menu bar template image, 15 points square as the
+    /// status item draws it. The snapshot is rasterised at the given scale
+    /// and pinned to that size: the menu bar tints a template by its alpha,
+    /// whatever pixels it holds, and AppKit scales the picture to the size.
     @MainActor func image(scale: CGFloat) -> NSImage {
-        let renderer = ImageRenderer(content: frame(width: 16, height: 16))
+        // The drawing fills its 24 pt canvas, and the glyph is drawn inside
+        // that: the resting frame has the whole clothesline. It is pinned to
+        // the 15 pt frame afterwards.
+        let renderer = ImageRenderer(content: frame(width: 24, height: 24))
         renderer.scale = scale
-        let image = renderer.nsImage ?? NSImage(size: NSSize(width: 16, height: 16))
+        let image = NSImage(size: NSSize(width: 15, height: 15))
+        if let snapshot = renderer.nsImage, let rep = snapshot.representations.first {
+            rep.size = image.size
+            image.addRepresentation(rep)
+        }
         image.isTemplate = true
         image.accessibilityDescription = channel.title
         return image
