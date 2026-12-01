@@ -1,0 +1,10 @@
+.build/
+build/
+*.dmg
+.DS_Store
+**/.DS_Store
+*.xcodeproj
+.swiftpm/
+DerivedData/
+*.log
+scripts/fixtures/

@@ -1,0 +1,4 @@
+/* Описания доступа к папкам в окнах разрешений macOS. */
+"NSDesktopFolderUsageDescription" = "ClipLine следит за папкой, в которую macOS сохраняет ваши скриншоты, чтобы подвешивать их на верёвку.";
+"NSDocumentsFolderUsageDescription" = "ClipLine следит за выбранной вами папкой, чтобы подвешивать новые изображения на верёвку.";
+"NSDownloadsFolderUsageDescription" = "ClipLine следит за выбранной вами папкой, чтобы подвешивать новые изображения на верёвку.";
