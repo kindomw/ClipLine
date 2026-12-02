@@ -208,6 +208,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { Self.offerLogin() }
         }
 
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+            UpdateChecker.shared.check(interactive: false)
+        }
+
         if !UserDefaults.standard.bool(forKey: "welcomed") {
             UserDefaults.standard.set(true, forKey: "welcomed")
             keepOpen = true
@@ -1577,6 +1581,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             clearNotes.isEnabled = !noteStore.notes.isEmpty
             menu.addItem(clearNotes)
         }
+
+        menu.addItem(.separator())
+        menu.addItem(ClosureMenuItem(L("Check for Updates…")) {
+            UpdateChecker.shared.check(interactive: true)
+        })
+        let versionItem = NSMenuItem(
+            title: String(format: L("Version v%@"), UpdateChecker.normalizedVersion(UpdateChecker.currentVersion)),
+            action: nil, keyEquivalent: "")
+        versionItem.isEnabled = false
+        menu.addItem(versionItem)
 
         menu.addItem(.separator())
         menu.addItem(ClosureMenuItem(L("Quit ClipLine"), key: "q") {

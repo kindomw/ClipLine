@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 CONFIG="${1:-release}"
 if [ "$#" -gt 0 ]; then shift; fi
 DESTINATION="build/ClipLine.app"
-VERSION="0.6.0"
+VERSION="1.0.0-beta.3"
 
 # Builds one architecture and prints the binary's path.
 # The Command Line Tools for macOS 27 ship an SDK whose SwiftUI needs a macro

@@ -145,3 +145,13 @@
 "Language" = "語言 / Language";
 "System Default" = "跟隨系統";
 "Saved to notes" = "已存入便籤";
+"Version v%@" = "版本 v%@";
+"New version available: v%@" = "發現新版本 v%@";
+"Download Now" = "立即下載";
+"Remind Me Later" = "稍後提醒";
+"You’re up to date (v%@)" = "目前已是最新版本（v%@）";
+"ClipLine is already running the latest version." = "ClipLine 已是最新版本。";
+"Could not check for updates" = "檢查更新失敗，請檢查網路連線";
+"Please check your internet connection and try again." = "請確認網路連線後重試，或前往 GitHub Releases 查看。";
+"View on GitHub" = "前往 GitHub 查看";
+"OK" = "好";

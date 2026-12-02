@@ -146,3 +146,13 @@
 "Language" = "言語 / Language";
 "System Default" = "システムに従う";
 "Saved to notes" = "メモに保存しました";
+"Version v%@" = "バージョン v%@";
+"New version available: v%@" = "新しいバージョン v%@ が利用可能です";
+"Download Now" = "今すぐダウンロード";
+"Remind Me Later" = "あとで通知";
+"You’re up to date (v%@)" = "最新バージョンです（v%@）";
+"ClipLine is already running the latest version." = "ClipLine はすでに最新です。";
+"Could not check for updates" = "アップデートを確認できませんでした";
+"Please check your internet connection and try again." = "ネットワーク接続を確認してもう一度お試しください。";
+"View on GitHub" = "GitHub で見る";
+"OK" = "OK";

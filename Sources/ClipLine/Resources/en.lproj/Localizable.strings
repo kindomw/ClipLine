@@ -115,3 +115,13 @@
 "Language" = "Language";
 "System Default" = "System Default";
 "Saved to notes" = "Saved to notes";
+"Version v%@" = "Version v%@";
+"New version available: v%@" = "New version available: v%@";
+"Download Now" = "Download Now";
+"Remind Me Later" = "Remind Me Later";
+"You’re up to date (v%@)" = "You’re up to date (v%@)";
+"ClipLine is already running the latest version." = "ClipLine is already running the latest version.";
+"Could not check for updates" = "Could not check for updates";
+"Please check your internet connection and try again." = "Please check your internet connection and try again.";
+"View on GitHub" = "View on GitHub";
+"OK" = "OK";
