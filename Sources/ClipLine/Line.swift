@@ -243,6 +243,25 @@ final class Line: ObservableObject {
         takeDown(looseItems)
     }
 
+    /// Removes every item on the line (including kept/held), trashing inbox files
+    /// and leaving external originals untouched.
+    func clearAll() {
+        let live = items.filter { !$0.falling }
+        guard !live.isEmpty else { return }
+        for item in live where isInInbox(item.id) {
+            var trashed: NSURL?
+            try? FileManager.default.trashItem(at: item.url, resultingItemURL: &trashed)
+        }
+        items.removeAll()
+        selectedIDs.removeAll()
+        copiedIDs.removeAll()
+        hitRects.removeAll()
+        steps.removeAll()
+        scroll = 0
+        save()
+        play("Pop", volume: 0.25)
+    }
+
     /// The photos hung before (left) or after (right) this one.
     func neighbours(of id: UUID, toTheLeft: Bool) -> [Pegged] {
         let live = items.filter { !$0.falling }

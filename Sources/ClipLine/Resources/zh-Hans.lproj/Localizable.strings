@@ -16,6 +16,7 @@
 "Each new screenshot goes to the clipboard as it hangs" = "新截图挂上时即复制到剪贴板";
 "Open screenshots folder" = "打开截图文件夹";
 "Sounds" = "提示音效";
+"Note capture sound" = "收入提示音";
 "Open at login" = "登录时打开";
 "Check for Updates…" = "检查更新…";
 "Quit ClipLine" = "退出 ClipLine";
@@ -139,3 +140,9 @@
 "Clothesline" = "晾衣绳";
 "Attachment" = "附件";
 "Copied images and videos appear on the line. Copied text, links and color codes go to local note history. Right-click either menu bar icon to change its capture settings." = "复制的图片和视频会挂上晾衣绳，复制的文本、链接和颜色代码会保存在本机的便签历史中。右键点击各自的菜单栏图标可更改捕获设置。";
+
+"Clear Clothesline" = "清空晾衣绳";
+"Clear Clipboard" = "清空粘贴板";
+"Language" = "语言 / Language";
+"System Default" = "跟随系统";
+"Saved to notes" = "已存入便签";

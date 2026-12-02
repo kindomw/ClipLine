@@ -139,3 +139,9 @@
 "Clothesline" = "晾衣繩";
 "Attachment" = "附件";
 "Copied images and videos appear on the line. Copied text, links and color codes go to local note history. Right-click either menu bar icon to change its capture settings." = "拷貝的圖片和影片會掛上晾衣繩，拷貝的文字、連結和顏色代碼會儲存在本機的便條歷史中。對各自的選單列圖示按右鍵即可更改擷取設定。";
+"Note capture sound" = "收入提示音";
+"Clear Clothesline" = "清空晾衣繩";
+"Clear Clipboard" = "清空剪貼簿";
+"Language" = "語言 / Language";
+"System Default" = "跟隨系統";
+"Saved to notes" = "已存入便籤";

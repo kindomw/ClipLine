@@ -75,11 +75,13 @@ private final class SearchPanel: NSPanel {
 
 private struct SearchField: View {
     @ObservedObject var line: Line
+    @ObservedObject private var localization = AppLocalization.shared
     let onSubmit: () -> Void
     let onEscape: () -> Void
     @FocusState private var focused: Bool
 
     var body: some View {
+        let _ = localization.revision
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 13, weight: .medium))

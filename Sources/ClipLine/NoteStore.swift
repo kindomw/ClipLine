@@ -155,6 +155,12 @@ final class NoteStore: ObservableObject {
         return updated.count != notes.count && commit(updated)
     }
 
+    @discardableResult
+    func clearAll() -> Bool {
+        guard !notes.isEmpty else { return false }
+        return commit([])
+    }
+
     func filtered(query: String) -> [ClipboardNote] {
         let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
         return notes.filter { note in

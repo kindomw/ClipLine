@@ -13,6 +13,7 @@ struct NotePopoverView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var accessibilityContrast
     @FocusState private var searchFocused: Bool
+    @ObservedObject private var localization = AppLocalization.shared
 
     private let palette = NotePalette()
 
@@ -31,6 +32,7 @@ struct NotePopoverView: View {
     }
 
     var body: some View {
+        let _ = localization.revision
         GeometryReader { geometry in
             VStack(spacing: 0) {
                 if let preview = state.preview {

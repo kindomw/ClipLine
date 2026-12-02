@@ -185,11 +185,129 @@ struct GrabArea: NSViewRepresentable {
     }
 }
 
+/// HeroUI-style CloseButton with exact Lucide CircleX 14×14pt vector path inside an 18×18pt hit target.
+private final class HeroCloseButton: NSButton {
+    private let containerLayer = CALayer()
+    private let hoverLayer = CALayer()
+    private let iconLayer = CAShapeLayer()
+    private var tracking: NSTrackingArea?
+    private var isHovered = false
+    private var isPressed = false
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        isBordered = false
+        title = ""
+        imagePosition = .noImage
+        autoresizingMask = []
+        wantsLayer = true
+        layer?.masksToBounds = false
+
+        let side: CGFloat = GrabView.crossDiameter
+        containerLayer.frame = CGRect(x: 0, y: 0, width: side, height: side)
+        containerLayer.cornerRadius = side / 2
+        containerLayer.backgroundColor = NSColor.black.withAlphaComponent(0.22).cgColor
+        containerLayer.opacity = 0.85
+
+        hoverLayer.frame = containerLayer.bounds
+        hoverLayer.cornerRadius = side / 2
+        hoverLayer.backgroundColor = NSColor.white.withAlphaComponent(0.24).cgColor
+        hoverLayer.opacity = 0
+        containerLayer.addSublayer(hoverLayer)
+
+        let iconSize: CGFloat = 14
+        let iconOrigin = (side - iconSize) / 2
+        iconLayer.frame = CGRect(x: iconOrigin, y: iconOrigin, width: iconSize, height: iconSize)
+        iconLayer.path = Self.lucideCircleXPath(size: iconSize)
+        iconLayer.strokeColor = NSColor.white.cgColor
+        iconLayer.fillColor = nil
+        iconLayer.lineWidth = 1.35
+        iconLayer.lineCap = .round
+        iconLayer.lineJoin = .round
+        containerLayer.addSublayer(iconLayer)
+
+        layer?.addSublayer(containerLayer)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    private static func lucideCircleXPath(size: CGFloat) -> CGPath {
+        let s = size / 24.0
+        let path = CGMutablePath()
+        path.addEllipse(in: CGRect(x: 2 * s, y: 2 * s, width: 20 * s, height: 20 * s))
+        path.move(to: CGPoint(x: 9 * s, y: 9 * s))
+        path.addLine(to: CGPoint(x: 15 * s, y: 15 * s))
+        path.move(to: CGPoint(x: 15 * s, y: 9 * s))
+        path.addLine(to: CGPoint(x: 9 * s, y: 15 * s))
+        return path
+    }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let tracking { removeTrackingArea(tracking) }
+        let area = NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+                                  owner: self, userInfo: nil)
+        addTrackingArea(area)
+        tracking = area
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        let scale = window?.backingScaleFactor ?? 2
+        containerLayer.contentsScale = scale
+        hoverLayer.contentsScale = scale
+        iconLayer.contentsScale = scale
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        isHovered = true
+        updateVisualState(animated: true)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        isHovered = false
+        updateVisualState(animated: true)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        isPressed = true
+        updateVisualState(animated: true)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        let inside = bounds.contains(convert(event.locationInWindow, from: nil))
+        if isPressed != inside {
+            isPressed = inside
+            updateVisualState(animated: true)
+        }
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        let inside = bounds.contains(convert(event.locationInWindow, from: nil))
+        isPressed = false
+        updateVisualState(animated: true)
+        if inside { sendAction(action, to: target) }
+    }
+
+    private func updateVisualState(animated: Bool) {
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(animated ? 0.15 : 0)
+        CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
+        containerLayer.opacity = (isHovered || isPressed) ? 1.0 : 0.85
+        hoverLayer.opacity = isPressed ? 0.35 : (isHovered ? 1.0 : 0.0)
+        containerLayer.backgroundColor = isPressed
+            ? NSColor.black.withAlphaComponent(0.38).cgColor
+            : NSColor.black.withAlphaComponent(0.22).cgColor
+        containerLayer.setAffineTransform(isPressed ? CGAffineTransform(scaleX: 0.92, y: 0.92) : .identity)
+        CATransaction.commit()
+    }
+}
+
 final class GrabView: NSView, NSDraggingSource {
     static var isDragging = false
-    /// The corner cross that takes a photo down: a circle this wide, this far
-    /// from the card's edges. The card's glass inset puts it there on the
-    /// grab view; PeggedView.crossFrame gives the same place for the checks.
+    /// Fixed 18×18pt close button anchored at (top: 6pt, leading: 6pt).
     static let crossInset: CGFloat = 6
     static let crossDiameter: CGFloat = 18
     /// A photo's menu is open. It reaches past the line, so the line waits.
@@ -235,11 +353,7 @@ final class GrabView: NSView, NSDraggingSource {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        let button = NSButton(frame: .zero)
-        button.isBordered = false
-        button.imagePosition = .imageOnly
-        button.imageScaling = .scaleProportionallyDown
-        button.image = Self.cornerImage
+        let button = HeroCloseButton(frame: NSRect(x: 0, y: 0, width: Self.crossDiameter, height: Self.crossDiameter))
         button.target = self
         button.action = #selector(cornerClicked)
         button.toolTip = L("Take down")
@@ -249,53 +363,19 @@ final class GrabView: NSView, NSDraggingSource {
         corner = button
     }
 
-    /// The dark disc with a white cross, as it hangs in the card's corner.
-    private static let cornerImage: NSImage = {
-        let side = crossDiameter
-        let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
-            NSColor.black.withAlphaComponent(0.72).setFill()
-            NSBezierPath(ovalIn: rect).fill()
-            NSColor.white.withAlphaComponent(0.35).setStroke()
-            let edge = NSBezierPath(ovalIn: rect.insetBy(dx: 0.25, dy: 0.25))
-            edge.lineWidth = 0.5
-            edge.stroke()
-            let arm = side * 0.22
-            let cross = NSBezierPath()
-            cross.lineCapStyle = .round
-            cross.lineWidth = 1.4
-            cross.move(to: NSPoint(x: rect.midX - arm, y: rect.midY - arm))
-            cross.line(to: NSPoint(x: rect.midX + arm, y: rect.midY + arm))
-            cross.move(to: NSPoint(x: rect.midX + arm, y: rect.midY - arm))
-            cross.line(to: NSPoint(x: rect.midX - arm, y: rect.midY + arm))
-            NSColor.white.setStroke()
-            cross.stroke()
-            return true
-        }
-        image.isTemplate = false
-        return image
-    }()
-
     @objc private func cornerClicked() { onCorner() }
 
-    /// Where the cross sits in the view, so it lands where PeggedView.crossFrame
-    /// puts it on the card. GrabView fills the card less its glass inset, so
-    /// the cross is crossInset - Frame.inset in from the view's edge. The view
-    /// is not flipped, so the top is its highest Y.
+    /// Fixed 18×18pt frame anchored at (top: 6, leading: 6) of the card.
     private var cornerFrame: NSRect {
-        let inset = Self.crossInset - Frame.inset
-        return NSRect(x: inset, y: bounds.height - inset - Self.crossDiameter,
+        let y = isFlipped ? Self.crossInset : bounds.height - Self.crossInset - Self.crossDiameter
+        return NSRect(x: Self.crossInset, y: y,
                       width: Self.crossDiameter, height: Self.crossDiameter)
     }
 
-    /// The card and its cross keep up with the hover and with the photo
-    /// leaving the line.
     func refreshCorner() {
         guard let corner else { return }
         let shown = showsCorner()
-        if shown {
-            corner.frame = cornerFrame
-            corner.alphaValue = cornerDimmed() ? 0.65 : 1
-        }
+        if shown { corner.frame = cornerFrame }
         if corner.isHidden == shown { corner.isHidden = !shown }
     }
 

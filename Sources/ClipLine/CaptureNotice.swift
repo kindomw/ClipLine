@@ -4,6 +4,7 @@ import SwiftUI
 @MainActor
 final class CaptureNotice {
     private let panel: NSPanel
+    private let labelView: NSHostingView<AnyView>
     private var timer: DispatchWorkItem?
     private var generation = 0
 
@@ -25,16 +26,25 @@ final class CaptureNotice {
         glass.wantsLayer = true
         glass.layer?.cornerRadius = 14
         glass.layer?.masksToBounds = true
-        let label = NSHostingView(rootView: Label("已存入便签", systemImage: "tray.and.arrow.down")
-            .font(.system(size: 11, weight: .medium)).foregroundStyle(.white))
+        let label = NSHostingView(rootView: Self.noticeContent())
         label.frame = panel.contentRect(forFrameRect: panel.frame)
         label.autoresizingMask = [.width, .height]
         glass.addSubview(label)
         panel.contentView = glass
+        labelView = label
+    }
+
+    private static func noticeContent() -> AnyView {
+        AnyView(
+            Label(L("Saved to notes"), systemImage: "tray.and.arrow.down")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.white)
+        )
     }
 
     func show(below anchor: CGRect) {
         hide()
+        labelView.rootView = Self.noticeContent()
         let bounds = LinePanel.screen(containing: .init(x: anchor.midX, y: anchor.midY))?.visibleFrame
         let x = min(max(anchor.midX - 56, bounds?.minX ?? anchor.minX - 56), (bounds?.maxX ?? anchor.maxX + 56) - 112)
         panel.setFrameOrigin(.init(x: x, y: anchor.minY - 34))

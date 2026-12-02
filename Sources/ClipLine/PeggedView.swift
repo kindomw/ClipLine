@@ -5,6 +5,7 @@ import SwiftUI
 struct PeggedView: View {
     let item: Pegged
     @ObservedObject var line: Line
+    @ObservedObject private var localization = AppLocalization.shared
 
     @State private var swing: Double = 0
     @State private var arrived = false
@@ -18,6 +19,7 @@ struct PeggedView: View {
     private var pressed: Bool { line.pressedID == item.id }
 
     var body: some View {
+        let _ = localization.revision
         VStack(spacing: -12) {
             Clothespin(pinned: item.kept)
                 .zIndex(1)
@@ -42,12 +44,19 @@ struct PeggedView: View {
     }
 
     /// The photo fits inside the card area keeping its proportions, so the
-    /// white border hugs it whether the screenshot is wide or tall.
-    static func photoSize(for size: CGSize) -> CGSize {
+    /// The photo's true aspectFit dimensions inside the card.
+    static func imageSize(for size: CGSize) -> CGSize {
         let maxW = Layout.cardWidth - 14, maxH = Layout.photoMaxHeight
         guard size.width > 0, size.height > 0 else { return CGSize(width: maxW, height: maxH) }
         let scale = min(maxW / size.width, maxH / size.height)
         return CGSize(width: size.width * scale, height: size.height * scale)
+    }
+
+    /// The inner content box of the card, clamped to at least 56×56pt (64×64pt
+    /// with the glass frame) so flat or narrow captures stay balanced.
+    static func photoSize(for size: CGSize) -> CGSize {
+        let fitted = imageSize(for: size)
+        return CGSize(width: max(56, fitted.width), height: max(56, fitted.height))
     }
 
     /// The card around the photo: the photo plus the glass inset.
@@ -72,11 +81,16 @@ struct PeggedView: View {
 
 
     private var photoSize: CGSize { Self.photoSize(for: item.thumb.size) }
+    private var imageSize: CGSize { Self.imageSize(for: item.thumb.size) }
 
     private var card: some View {
         ZStack {
-            Image(nsImage: item.thumb).resizable().interpolation(.high)
-                .frame(width: photoSize.width, height: photoSize.height)
+            ZStack {
+                Color.black.opacity(0.06)
+                Image(nsImage: item.thumb).resizable().interpolation(.high)
+                    .frame(width: imageSize.width, height: imageSize.height)
+            }
+            .frame(width: photoSize.width, height: photoSize.height)
                 // Concentric corners: the photo's radius is the frame's minus the
                 // inset, the way macOS rounds nested shapes.
                 .clipShape(RoundedRectangle(cornerRadius: Frame.radius - Frame.inset, style: .continuous))

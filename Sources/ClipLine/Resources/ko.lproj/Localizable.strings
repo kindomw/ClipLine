@@ -106,3 +106,43 @@
 
 /* Zoom on hover */
 "Zoom on hover" = "포인터를 올리면 확대";
+
+"Save what you copy?" = "복사한 내용을 저장할까요?";
+"Clipboard capture" = "클립보드 캡처";
+"Copied images and videos" = "이미지 및 동영상 캡처";
+"Copied text, links and colors" = "텍스트, 링크 및 색상 캡처";
+"Note history capacity" = "메모 기록 용량";
+"%d notes" = "%d개";
+
+"Clipboard history" = "사일런트 메모";
+"Search notes" = "메모 검색";
+"Clear search" = "검색 지우기";
+"No matching notes" = "일치하는 메모가 없습니다";
+"Copied text will appear here" = "복사한 텍스트가 여기에 표시됩니다";
+"Text capture is off" = "텍스트 캡처가 꺼져 있습니다";
+"Settings" = "설정";
+"Right-click for Settings" = "우클릭하여 설정 열기";
+"Delete note" = "메모 삭제";
+"Copy the entire note" = "전체 내용 복사";
+"Expand full text" = "전체 텍스트 펼치기";
+"Collapse text" = "접기";
+"Full note text" = "메모 전체 텍스트";
+"Open link in browser" = "브라우저에서 링크 열기";
+"Unknown app" = "알 수 없는 앱";
+"%d characters" = "%d자";
+"Close preview" = "미리보기 닫기";
+"Clipboard note" = "클립보드 메모";
+"Could not copy this note." = "이 메모를 복사할 수 없습니다.";
+"Could not update note history." = "메모 기록을 업데이트할 수 없습니다.";
+"Just now" = "방금 전";
+"%d character" = "%d자";
+"Clothesline" = "빨랫줄";
+"Attachment" = "첨부 파일";
+"Copied images and videos appear on the line. Copied text, links and color codes go to local note history. Right-click either menu bar icon to change its capture settings." = "복사한 이미지와 동영상은 빨랫줄에 걸리고, 텍스트·링크·색상 코드는 로컬 메모 기록에 저장됩니다. 각 메뉴 막대 아이콘을 우클릭하여 캡처 설정을 변경할 수 있습니다.";
+
+"Clear Clothesline" = "빨랫줄 비우기";
+"Clear Clipboard" = "클립보드 비우기";
+"Note capture sound" = "저장 알림음";
+"Language" = "언어 / Language";
+"System Default" = "시스템 기본값";
+"Saved to notes" = "메모에 저장됨";

@@ -106,3 +106,43 @@
 
 /* Zoom on hover */
 "Zoom on hover" = "ポインタを重ねて拡大";
+
+"Save what you copy?" = "コピーした内容を保存しますか？";
+"Clipboard capture" = "クリップボードの取得";
+"Copied images and videos" = "画像と動画を取得";
+"Copied text, links and colors" = "テキスト・リンク・カラーを取得";
+"Note history capacity" = "メモ履歴の上限";
+"%d notes" = "%d 件";
+
+"Clipboard history" = "サイレントメモ";
+"Search notes" = "メモを検索";
+"Clear search" = "検索をクリア";
+"No matching notes" = "一致するメモはありません";
+"Copied text will appear here" = "コピーしたテキストがここに表示されます";
+"Text capture is off" = "テキスト取得はオフです";
+"Settings" = "設定";
+"Right-click for Settings" = "右クリックで設定";
+"Delete note" = "メモを削除";
+"Copy the entire note" = "全文をコピー";
+"Expand full text" = "全文を表示";
+"Collapse text" = "折りたたむ";
+"Full note text" = "メモ全文";
+"Open link in browser" = "ブラウザでリンクを開く";
+"Unknown app" = "不明なアプリ";
+"%d characters" = "%d 文字";
+"Close preview" = "プレビューを閉じる";
+"Clipboard note" = "クリップボードメモ";
+"Could not copy this note." = "このメモをコピーできませんでした。";
+"Could not update note history." = "メモ履歴を更新できませんでした。";
+"Just now" = "たった今";
+"%d character" = "%d 文字";
+"Clothesline" = "物干しロープ";
+"Attachment" = "添付ファイル";
+"Copied images and videos appear on the line. Copied text, links and color codes go to local note history. Right-click either menu bar icon to change its capture settings." = "コピーした画像や動画はロープに掛かり、テキスト・リンク・カラーコードはローカルのメモ履歴に保存されます。各メニューバーアイコンを右クリックして設定を変更できます。";
+
+"Clear Clothesline" = "物干しロープを空にする";
+"Clear Clipboard" = "クリップボードを空にする";
+"Note capture sound" = "保存時の通知音";
+"Language" = "言語 / Language";
+"System Default" = "システムに従う";
+"Saved to notes" = "メモに保存しました";

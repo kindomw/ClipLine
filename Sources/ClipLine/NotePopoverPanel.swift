@@ -176,7 +176,6 @@ final class NotePopoverPanel: NSPanel, NSWindowDelegate {
         }
         state.error = nil
         state.copiedID = note.id
-        SoundFeedback.play(.noteCopy)
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
             self.dismiss()

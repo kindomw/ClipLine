@@ -77,6 +77,7 @@ enum Layout {
 
 struct LineView: View {
     @ObservedObject var line: Line
+    @ObservedObject private var localization = AppLocalization.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// While searching, only the matches hang, with no pinned end or knot.
@@ -85,6 +86,7 @@ struct LineView: View {
     private var scroll: CGFloat { min(line.scroll, line.scrollExtent) }
 
     var body: some View {
+        let _ = localization.revision
         GeometryReader { geo in
             let width = geo.size.width
             ZStack(alignment: .topLeading) {

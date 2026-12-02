@@ -101,7 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             onMedia: { [weak self] url in self?.hangCapture(url, fromCapture: false) },
             onNote: { [weak self] note in
                 guard let self, self.noteStore.record(note) else { return }
-                SoundFeedback.play(.noteCapture)
+                NoteCaptureSound.play()
                 if self.notePopover?.isOpen != true {
                     self.pulseStatus(captured: true)
                     if let anchor = self.noticeAnchor(for: .notes) { self.captureNotice.show(below: anchor) }
@@ -181,6 +181,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self?.panel.placeOnScreen()
                 self?.updateCapacity()
                 if let self { self.notePopover.updateAnchor(self.statusAnchor(for: .notes)) }
+            }
+        }
+
+        NotificationCenter.default.addObserver(
+            forName: AppLocalization.didChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                for channel in StatusChannel.allCases {
+                    self.statusItems[channel]?.button?.setAccessibilityLabel(channel.title)
+                }
+                self.updateStatusIcons()
             }
         }
 
@@ -1510,11 +1522,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             (L("Clipboard history"), Shortcut.notes, { [weak self] in self?.changeNoteShortcut() })
         ]))
         menu.addItem(.separator())
-        let sound = ClosureMenuItem(L("Sounds")) { [weak self] in
-            guard let self else { return }
-            self.line.soundOn.toggle()
+        let sound = ClosureMenuItem(L("Note capture sound")) {
+            NoteCaptureSound.isEnabled.toggle()
         }
-        sound.state = line.soundOn ? .on : .off
+        sound.state = NoteCaptureSound.isEnabled ? .on : .off
         menu.addItem(sound)
         appendMenuActions(to: menu, channel: .notes)
     }
@@ -1545,6 +1556,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func appendMenuActions(to menu: NSMenu, channel: StatusChannel) {
+        menu.addItem(languageMenu())
         let login = ClosureMenuItem(L("Open at login")) {
             AppDelegate.toggleLaunchAtLogin()
         }
@@ -1552,9 +1564,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(login)
 
         menu.addItem(.separator())
+        if channel == .line {
+            let clearLine = ClosureMenuItem(L("Clear Clothesline")) { [weak self] in
+                self?.clearClothesline()
+            }
+            clearLine.isEnabled = line.liveCount > 0
+            menu.addItem(clearLine)
+        } else {
+            let clearNotes = ClosureMenuItem(L("Clear Clipboard")) { [weak self] in
+                _ = self?.noteStore.clearAll()
+            }
+            clearNotes.isEnabled = !noteStore.notes.isEmpty
+            menu.addItem(clearNotes)
+        }
+
+        menu.addItem(.separator())
         menu.addItem(ClosureMenuItem(L("Quit ClipLine"), key: "q") {
             NSApp.terminate(nil)
         })
+    }
+
+    private func languageMenu() -> NSMenuItem {
+        let item = NSMenuItem(title: L("Language"), action: nil, keyEquivalent: "")
+        let submenu = NSMenu()
+        let current = AppLocalization.shared.current
+        for lang in AppLanguage.allCases {
+            let entry = ClosureMenuItem(lang.displayName) {
+                AppLocalization.shared.current = lang
+            }
+            entry.state = current == lang ? .on : .off
+            submenu.addItem(entry)
+        }
+        item.submenu = submenu
+        return item
+    }
+
+    private func clearClothesline() {
+        Held.forget(except: [])
+        line.clearAll()
+        keepOpen = false
+        openedOnPurpose = false
+        wanted = false
+        setRevealed(false)
+        refresh()
     }
 
     private static func toggleLaunchAtLogin() {
