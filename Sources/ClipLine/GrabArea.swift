@@ -33,6 +33,7 @@ struct GrabArea: NSViewRepresentable {
         let isRecording = item.isRecording
         view.url = item.url
         view.dragImage = item.thumb
+        defer { view.refreshCorner() }
         view.isHeld = item.held
         view.onHover = onHover
         view.toolTip = L("Shift-click to select photos")
@@ -60,6 +61,12 @@ struct GrabArea: NSViewRepresentable {
         view.onLongPress = { line.markup(id) }
         view.onForceClick = { line.quickLook(id) }
         view.onPressChange = { pressed in line.pressedID = pressed ? id : nil }
+        // The corner cross is a control of its own, above the drag responder,
+        // so it takes the click before the card starts a drag or a copy.
+        view.onCorner = { line.removeFromCorner(id) }
+        // Drawn as the card is drawn: faded until the pointer is over it.
+        view.showsCorner = { !item.held && !item.falling && !item.flying }
+        view.cornerDimmed = { [weak view] in view?.isPointerInside != true }
         view.menuProvider = { [weak view] in
             if line.selectedIDs.contains(id) {
                 return selectionMenu(line.selectedItems, from: view)
@@ -180,6 +187,11 @@ struct GrabArea: NSViewRepresentable {
 
 final class GrabView: NSView, NSDraggingSource {
     static var isDragging = false
+    /// The corner cross that takes a photo down: a circle this wide, this far
+    /// from the card's edges. The card's glass inset puts it there on the
+    /// grab view; PeggedView.crossFrame gives the same place for the checks.
+    static let crossInset: CGFloat = 6
+    static let crossDiameter: CGFloat = 18
     /// A photo's menu is open. It reaches past the line, so the line waits.
     static var isShowingMenu = false
 
@@ -205,6 +217,10 @@ final class GrabView: NSView, NSDraggingSource {
     var onForceClick: () -> Void = {}
     var onPressChange: (Bool) -> Void = { _ in }
     var menuProvider: () -> NSMenu = { NSMenu() }
+    /// What the corner cross does, and whether it is there at all.
+    var onCorner: () -> Void = {}
+    var showsCorner: () -> Bool = { true }
+    var cornerDimmed: () -> Bool = { false }
 
     private var downPoint: NSPoint?
     private var startedDrag = false
@@ -213,8 +229,79 @@ final class GrabView: NSView, NSDraggingSource {
     private var didLongPress = false
     private var hoverExitWork: DispatchWorkItem?
 
+    /// The corner cross. It is a real button so it takes its own click
+    /// before the card beneath it starts a drag or a copy.
+    private(set) var corner: NSButton?
+
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
+        let button = NSButton(frame: .zero)
+        button.isBordered = false
+        button.imagePosition = .imageOnly
+        button.imageScaling = .scaleProportionallyDown
+        button.image = Self.cornerImage
+        button.target = self
+        button.action = #selector(cornerClicked)
+        button.toolTip = L("Take down")
+        button.setAccessibilityLabel(L("Take down"))
+        button.setAccessibilityRole(.button)
+        addSubview(button)
+        corner = button
+    }
+
+    /// The dark disc with a white cross, as it hangs in the card's corner.
+    private static let cornerImage: NSImage = {
+        let side = crossDiameter
+        let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+            NSColor.black.withAlphaComponent(0.72).setFill()
+            NSBezierPath(ovalIn: rect).fill()
+            NSColor.white.withAlphaComponent(0.35).setStroke()
+            let edge = NSBezierPath(ovalIn: rect.insetBy(dx: 0.25, dy: 0.25))
+            edge.lineWidth = 0.5
+            edge.stroke()
+            let arm = side * 0.22
+            let cross = NSBezierPath()
+            cross.lineCapStyle = .round
+            cross.lineWidth = 1.4
+            cross.move(to: NSPoint(x: rect.midX - arm, y: rect.midY - arm))
+            cross.line(to: NSPoint(x: rect.midX + arm, y: rect.midY + arm))
+            cross.move(to: NSPoint(x: rect.midX + arm, y: rect.midY - arm))
+            cross.line(to: NSPoint(x: rect.midX - arm, y: rect.midY + arm))
+            NSColor.white.setStroke()
+            cross.stroke()
+            return true
+        }
+        image.isTemplate = false
+        return image
+    }()
+
+    @objc private func cornerClicked() { onCorner() }
+
+    /// Where the cross sits in the view, so it lands where PeggedView.crossFrame
+    /// puts it on the card. GrabView fills the card less its glass inset, so
+    /// the cross is crossInset - Frame.inset in from the view's edge. The view
+    /// is not flipped, so the top is its highest Y.
+    private var cornerFrame: NSRect {
+        let inset = Self.crossInset - Frame.inset
+        return NSRect(x: inset, y: bounds.height - inset - Self.crossDiameter,
+                      width: Self.crossDiameter, height: Self.crossDiameter)
+    }
+
+    /// The card and its cross keep up with the hover and with the photo
+    /// leaving the line.
+    func refreshCorner() {
+        guard let corner else { return }
+        let shown = showsCorner()
+        if shown {
+            corner.frame = cornerFrame
+            corner.alphaValue = cornerDimmed() ? 0.65 : 1
+        }
+        if corner.isHidden == shown { corner.isHidden = !shown }
+    }
+
+    override func layout() {
+        super.layout()
+        refreshCorner()
     }
     required init?(coder: NSCoder) { nil }
     /// A click copies only once it is clear it is not the first half of a
@@ -231,6 +318,8 @@ final class GrabView: NSView, NSDraggingSource {
 
     private var pointerTracking: NSTrackingArea?
     private var pointerInside = false
+    /// The pointer is over the card, which brings the corner cross out.
+    var isPointerInside: Bool { pointerInside }
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
@@ -283,6 +372,7 @@ final class GrabView: NSView, NSDraggingSource {
             pointerInside = false
             onHover(false)
         }
+        refreshCorner()
     }
 
     func setPointerInside(_ inside: Bool) {
@@ -293,6 +383,7 @@ final class GrabView: NSView, NSDraggingSource {
             guard !pointerInside else { return }
             pointerInside = true
             onHover(true)
+            refreshCorner()
         } else {
             if isMouseActuallyInside { return }
             guard pointerInside, hoverExitWork == nil else { return }
@@ -302,6 +393,7 @@ final class GrabView: NSView, NSDraggingSource {
                 if self.isMouseActuallyInside { return }
                 self.pointerInside = false
                 self.onHover(false)
+                self.refreshCorner()
             }
             hoverExitWork = work
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: work)

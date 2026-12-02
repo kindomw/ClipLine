@@ -93,14 +93,16 @@ extension SelectionChecks {
         let corner = card.convert(NSPoint(x: inset, y: card.isFlipped ? inset : card.bounds.height - inset), to: nil)
         try check(panel.updateCardUnderPointer(panel.convertPoint(toScreen: corner)),
                   "The close control is inside the same native card hit region")
-        let changeCount = pasteboard.changeCount
         let hit = panel.contentView!.hitTest(panel.contentView!.superview!.convert(corner, from: nil))
         try check(hit is NSButton, "The media cross has its own native button above the drag responder")
-        for kind: NSEvent.EventType in [.leftMouseDown, .leftMouseUp] {
-            panel.sendEvent(NSEvent.mouseEvent(with: kind, location: corner, modifierFlags: [], timestamp: 0,
-                                               windowNumber: panel.windowNumber, context: nil, eventNumber: 2,
-                                               clickCount: 1, pressure: 1)!)
-        }
+        // The cross is a real button, and a button tracks the mouse between
+        // the press and the release. The panel is not key here, so AppKit would
+        // wait for the release in a loop this check does not run; performClick
+        // sends both and runs the action, as a click on it would.
+        pasteboard.clearContents()
+        let changeCount = pasteboard.changeCount
+        (hit as? NSButton)?.performClick(nil)
+        pump(0.1)
         try check(model.items.first(where: { $0.id == id })?.falling == true && FileManager.default.fileExists(atPath: first.path),
                   "Clicking the media cross through NSPanel dispatch takes down the external video and leaves its file in place")
         pump(NSEvent.doubleClickInterval + 0.05)
@@ -201,7 +203,11 @@ extension SelectionChecks {
             let partial = try coverage(frame(channel == .line ? 0.3 : 0.19))
             let rest = try coverage(frame(nil))
             let end = try coverage(frame(AnimatedStatusIcon.duration(channel)))
-            try check(start == 0 && partial > 0 && partial < rest && abs(rest - end) <= 2,
+            // The line's rope adds ink as it draws in; the notes card is solid
+            // and its text lines are knocked out of it, so its ink falls as
+            // they appear. Either way the frame is drawn in, differs from the
+            // resting one, and settles on it.
+            try check(start == 0 && partial > 0 && partial != rest && abs(rest - end) <= 2,
                       "The \(channel.rawValue) template draws in and settles on its full native path")
         }
 

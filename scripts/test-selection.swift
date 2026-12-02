@@ -80,6 +80,12 @@ struct CheckFailed: Error { let message: String }
         return view
     }
 
+    /// The corner cross the card draws above its drag responder.
+    func grabCorner(of card: GrabView) throws -> NSButton {
+        guard let corner = card.corner else { throw CheckFailed(message: "The card has no corner cross") }
+        return corner
+    }
+
     func click(_ view: GrabView, shift: Bool = false, count: Int = 1) {
         let point = view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
