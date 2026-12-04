@@ -185,12 +185,12 @@ struct GrabArea: NSViewRepresentable {
     }
 }
 
-/// HeroUI-style CloseButton with exact Lucide CircleX 14×14pt vector path inside an 18×18pt hit target.
+/// HeroUI-style CloseButton with exact Lucide CircleX 14×14pt vector path inside a fixed 24×24pt hit target.
 private final class HeroCloseButton: NSButton {
+    static let hitSize: CGFloat = 24
     private let containerLayer = CALayer()
     private let hoverLayer = CALayer()
     private let iconLayer = CAShapeLayer()
-    private var tracking: NSTrackingArea?
     private var isHovered = false
     private var isPressed = false
 
@@ -204,7 +204,8 @@ private final class HeroCloseButton: NSButton {
         layer?.masksToBounds = false
 
         let side: CGFloat = GrabView.crossDiameter
-        containerLayer.frame = CGRect(x: 0, y: 0, width: side, height: side)
+        let offset = (Self.hitSize - side) / 2
+        containerLayer.frame = CGRect(x: offset, y: offset, width: side, height: side)
         containerLayer.cornerRadius = side / 2
         containerLayer.backgroundColor = NSColor.black.withAlphaComponent(0.22).cgColor
         containerLayer.opacity = 0.85
@@ -244,15 +245,6 @@ private final class HeroCloseButton: NSButton {
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        if let tracking { removeTrackingArea(tracking) }
-        let area = NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
-                                  owner: self, userInfo: nil)
-        addTrackingArea(area)
-        tracking = area
-    }
-
     override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
         let scale = window?.backingScaleFactor ?? 2
@@ -261,13 +253,9 @@ private final class HeroCloseButton: NSButton {
         iconLayer.contentsScale = scale
     }
 
-    override func mouseEntered(with event: NSEvent) {
-        isHovered = true
-        updateVisualState(animated: true)
-    }
-
-    override func mouseExited(with event: NSEvent) {
-        isHovered = false
+    func setHovered(_ hovered: Bool) {
+        guard isHovered != hovered else { return }
+        isHovered = hovered
         updateVisualState(animated: true)
     }
 
@@ -300,7 +288,6 @@ private final class HeroCloseButton: NSButton {
         containerLayer.backgroundColor = isPressed
             ? NSColor.black.withAlphaComponent(0.38).cgColor
             : NSColor.black.withAlphaComponent(0.22).cgColor
-        containerLayer.setAffineTransform(isPressed ? CGAffineTransform(scaleX: 0.92, y: 0.92) : .identity)
         CATransaction.commit()
     }
 }
@@ -353,7 +340,7 @@ final class GrabView: NSView, NSDraggingSource {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        let button = HeroCloseButton(frame: NSRect(x: 0, y: 0, width: Self.crossDiameter, height: Self.crossDiameter))
+        let button = HeroCloseButton(frame: NSRect(x: 0, y: 0, width: HeroCloseButton.hitSize, height: HeroCloseButton.hitSize))
         button.target = self
         button.action = #selector(cornerClicked)
         button.toolTip = L("Take down")
@@ -365,11 +352,14 @@ final class GrabView: NSView, NSDraggingSource {
 
     @objc private func cornerClicked() { onCorner() }
 
-    /// Fixed 18×18pt frame anchored at (top: 6, leading: 6) of the card.
+    /// Fixed 24×24pt hit frame centered on the 18×18pt visual button at (top: 6, leading: 6).
     private var cornerFrame: NSRect {
-        let y = isFlipped ? Self.crossInset : bounds.height - Self.crossInset - Self.crossDiameter
-        return NSRect(x: Self.crossInset, y: y,
-                      width: Self.crossDiameter, height: Self.crossDiameter)
+        let pad = (HeroCloseButton.hitSize - Self.crossDiameter) / 2
+        let x = Self.crossInset - pad
+        let y = isFlipped
+            ? (Self.crossInset - pad)
+            : (bounds.height - Self.crossInset - Self.crossDiameter - pad)
+        return NSRect(x: x, y: y, width: HeroCloseButton.hitSize, height: HeroCloseButton.hitSize)
     }
 
     func refreshCorner() {
@@ -425,7 +415,11 @@ final class GrabView: NSView, NSDraggingSource {
     private func updateCursor() {
         guard let window else { return }
         let local = convert(window.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil)
-        if bounds.contains(local) {
+        let overCorner = (corner?.isHidden == false) && cornerFrame.contains(local)
+        (corner as? HeroCloseButton)?.setHovered(overCorner)
+        if overCorner {
+            NSCursor.pointingHand.set()
+        } else if bounds.contains(local) {
             NSCursor.arrow.set()
         }
     }
@@ -472,6 +466,7 @@ final class GrabView: NSView, NSDraggingSource {
                 self.hoverExitWork = nil
                 if self.isMouseActuallyInside { return }
                 self.pointerInside = false
+                (self.corner as? HeroCloseButton)?.setHovered(false)
                 self.onHover(false)
                 self.refreshCorner()
             }

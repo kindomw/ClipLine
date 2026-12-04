@@ -12,10 +12,14 @@ struct NotePopoverView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var accessibilityContrast
+    @Environment(\.colorScheme) private var colorScheme
     @FocusState private var searchFocused: Bool
     @ObservedObject private var localization = AppLocalization.shared
+    @ObservedObject private var appAppearance = AppAppearance.shared
 
-    private let palette = NotePalette()
+    private var palette: NotePalette {
+        NotePalette(isDark: colorScheme == .dark)
+    }
 
     private var notes: [ClipboardNote] {
         store.filtered(query: state.query)
@@ -54,8 +58,8 @@ struct NotePopoverView: View {
             .clipShape(.rect(cornerRadius: 18))
             .overlay {
                 RoundedRectangle(cornerRadius: 18).strokeBorder(
-                    LinearGradient(colors: [.white.opacity(accessibilityContrast == .increased ? 0.60 : 0.28),
-                                            .white.opacity(0.06)],
+                    LinearGradient(colors: [palette.outerBorderTop(increasedContrast: accessibilityContrast == .increased),
+                                            palette.outerBorderBottom],
                                    startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
                     .allowsHitTesting(false)
             }
@@ -67,7 +71,7 @@ struct NotePopoverView: View {
                        value: state.isPresented)
         }
         .foregroundStyle(.primary)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(appAppearance.mode.colorScheme)
         .onChange(of: state.isPresented) { _, shown in searchFocused = shown && state.focusOnOpen }
         .onChange(of: state.focusRequest) { _, _ in
             if state.isPresented && state.preview == nil { searchFocused = true }
@@ -132,10 +136,10 @@ struct NotePopoverView: View {
         }
         .padding(.horizontal, 9)
         .frame(height: 32)
-        .background(.white.opacity(0.07), in: .rect(cornerRadius: 10))
+        .background(palette.searchBackground, in: .rect(cornerRadius: 10))
         .overlay {
             RoundedRectangle(cornerRadius: 10)
-                .strokeBorder(.white.opacity(0.10), lineWidth: 0.5)
+                .strokeBorder(palette.searchBorder, lineWidth: 0.5)
                 .allowsHitTesting(false)
         }
         .frame(height: 34)
@@ -204,7 +208,7 @@ struct NotePopoverView: View {
                 .font(.system(size: 13))
                 .multilineTextAlignment(.center)
         }
-        .foregroundStyle(.white.opacity(accessibilityContrast == .increased ? 0.72 : 0.35))
+        .foregroundStyle(palette.emptyInk(increasedContrast: accessibilityContrast == .increased))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.bottom, 12)
     }
@@ -445,22 +449,55 @@ private struct NoteSourceIcon: View {
 }
 
 private struct NotePalette {
-    let surface = Color(red: 22 / 255, green: 24 / 255, blue: 29 / 255)
-    let accent = Color(red: 0.72, green: 0.84, blue: 0.95)
-    let error = Color(red: 1, green: 0.75, blue: 0.72)
-    let edge = Color.white
-    let secondaryInk = Color(white: 0.70)
-    let copyInk = Color(white: 0.13)
-    let inset = Color.black.opacity(0.24)
+    let isDark: Bool
 
-    func card(emphasized: Bool) -> Color { .white.opacity(emphasized ? 0.13 : 0.06) }
+    var surface: Color {
+        isDark ? Color(red: 22 / 255, green: 24 / 255, blue: 29 / 255)
+               : Color(red: 246 / 255, green: 247 / 255, blue: 249 / 255)
+    }
+
+    var accent: Color {
+        isDark ? Color(red: 0.72, green: 0.84, blue: 0.95) : Color.accentColor
+    }
+
+    var error: Color {
+        isDark ? Color(red: 1, green: 0.75, blue: 0.72) : Color(red: 0.80, green: 0.16, blue: 0.14)
+    }
+
+    var edge: Color { isDark ? Color.white : Color.black }
+    var secondaryInk: Color { isDark ? Color(white: 0.70) : Color.secondary }
+    var copyInk: Color { isDark ? Color(white: 0.13) : Color.white }
+    var inset: Color { isDark ? Color.black.opacity(0.24) : Color.black.opacity(0.05) }
+    var searchBackground: Color { isDark ? Color.white.opacity(0.07) : Color.black.opacity(0.055) }
+    var searchBorder: Color { isDark ? Color.white.opacity(0.10) : Color.black.opacity(0.09) }
+    var outerBorderBottom: Color { isDark ? Color.white.opacity(0.06) : Color.black.opacity(0.07) }
+
+    func outerBorderTop(increasedContrast: Bool) -> Color {
+        if isDark {
+            return .white.opacity(increasedContrast ? 0.60 : 0.28)
+        }
+        return .black.opacity(increasedContrast ? 0.35 : 0.12)
+    }
+
+    func emptyInk(increasedContrast: Bool) -> Color {
+        if isDark {
+            return .white.opacity(increasedContrast ? 0.72 : 0.35)
+        }
+        return .black.opacity(increasedContrast ? 0.68 : 0.42)
+    }
+
+    func card(emphasized: Bool) -> Color {
+        if isDark {
+            return .white.opacity(emphasized ? 0.13 : 0.06)
+        }
+        return .white.opacity(emphasized ? 0.96 : 0.78)
+    }
 }
 
 private struct NoteFrostedBackground: NSViewRepresentable {
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
-        view.appearance = NSAppearance(named: .darkAqua)
-        view.material = .hudWindow
+        view.material = .popover
         view.blendingMode = .behindWindow
         view.state = .active
         return view

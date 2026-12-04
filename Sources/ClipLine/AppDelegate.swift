@@ -21,7 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var noteHoverShowWork: DispatchWorkItem?
     private var noteHoverHideTimer: Timer?
     private var noteOutsideSince: Date?
-    private var watcher: ScreenshotWatcher!
+    private var watcher: ScreenshotWatcher?
     /// In inbox mode, a second watcher on the Desktop. If a macOS version
     /// ignores the screenshot settings (macOS 27 renamed one), captures keep
     /// landing on the Desktop, and they still hang on the line.
@@ -33,6 +33,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var hotKey: HotKey?
     /// ⌃⌥F searches the line. Fixed, apart from the shortcut that shows it.
     private var searchHotKey: HotKey?
+    private var captureAreaHotKey: HotKey?
+    private var captureFullHotKey: HotKey?
+    private var recordScreenHotKey: HotKey?
     private var searchBar: SearchBar!
     private let zoom = Zoom()
     private var cancellables = Set<AnyCancellable>()
@@ -129,6 +132,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         notePopover.onCopyConfirmed = { [weak self] in self?.pulseStatus(upward: true) }
         registerNoteShortcut()
+        CaptureEngine.shared.onCaptured = { [weak self] url, rect in
+            self?.hangBuiltInCapture(url, from: rect)
+        }
+        CaptureEngine.shared.onStartRecording = { screen, rect, systemAudio, mic, cover in
+            ScreenRecorder.shared.start(screen: screen, rectInScreen: rect,
+                                        captureSystemAudio: systemAudio, captureMicrophone: mic,
+                                        initialCover: cover)
+        }
+        ScreenRecorder.shared.onRecorded = { [weak self] url, cover in
+            self?.hangBuiltInCapture(url, from: nil, fallbackThumbnail: cover)
+        }
+        ShortcutSettingsController.shared.onSuspendHotKeys = { [weak self] in
+            self?.suspendAllHotKeys()
+        }
+        ShortcutSettingsController.shared.onResumeHotKeys = { [weak self] in
+            self?.registerAllHotKeys()
+        }
+        registerCaptureShortcuts()
         watchMenuBarClicks()
         watchPutBackKey()
 
@@ -238,10 +259,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func startWatcher() {
         watcher?.stop()
-        watcher = ScreenshotWatcher(
-            onNew: { [weak self] url in self?.hangCapture(url, screenshot: true) },
-            onChange: { [weak self] in self?.line.prune() })
-        watcher.start()
+        watcher = nil
+        if CaptureEngine.watchesSystemScreenshots || Inbox.isEnabled {
+            let systemWatcher = ScreenshotWatcher(
+                onNew: { [weak self] url in self?.hangCapture(url, screenshot: true) },
+                onChange: { [weak self] in self?.line.prune() })
+            systemWatcher.start()
+            watcher = systemWatcher
+        }
         folderWatchers.forEach { $0.stop() }
         folderWatchers = []
         // A folder may also be watched for screenshots, like the Desktop; an
@@ -458,6 +483,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     // MARK: The capture flying to the line
+
+    private func hangBuiltInCapture(_ url: URL, from rect: CGRect?, fallbackThumbnail: NSImage? = nil) {
+        let screen = rect.flatMap { r in
+            NSScreen.screens.first { NSMouseInRect(CGPoint(x: r.midX, y: r.midY), $0.frame, false) }
+        }
+        comeDown(on: screen)
+        guard let id = line.hang(url, quietly: false, flying: rect != nil, fallbackThumbnail: fallbackThumbnail) else {
+            itemsChanged()
+            return
+        }
+        guard let rect else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in
+            self?.fly(id, from: rect)
+        }
+    }
 
     /// A new screenshot lifts off from where it was taken and flies to its
     /// place on the line. Without a known capture area it simply drops in.
@@ -1101,6 +1141,54 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         noteHotKey = HotKey(shortcut) { [weak self] in self?.toggleNotePopover() }
     }
 
+    private func registerCaptureShortcuts() {
+        captureAreaHotKey = nil
+        if let shortcut = Shortcut.captureArea {
+            captureAreaHotKey = HotKey(shortcut) { [weak self] in
+                self?.notePopover?.dismiss(animated: false)
+                CaptureEngine.shared.startAreaCapture()
+            }
+        }
+        captureFullHotKey = nil
+        if let shortcut = Shortcut.captureFull {
+            captureFullHotKey = HotKey(shortcut) { [weak self] in
+                self?.notePopover?.dismiss(animated: false)
+                CaptureEngine.shared.captureFullscreen()
+            }
+        }
+        recordScreenHotKey = nil
+        if let shortcut = Shortcut.recordScreen {
+            recordScreenHotKey = HotKey(shortcut) { [weak self] in
+                self?.toggleScreenRecording()
+            }
+        }
+    }
+
+    private func toggleScreenRecording() {
+        notePopover?.dismiss(animated: false)
+        if ScreenRecorder.shared.isRecording {
+            ScreenRecorder.shared.stop()
+        } else {
+            CaptureEngine.shared.startRecordingSelection()
+        }
+    }
+
+    private func suspendAllHotKeys() {
+        hotKey = nil
+        searchHotKey = nil
+        noteHotKey = nil
+        captureAreaHotKey = nil
+        captureFullHotKey = nil
+        recordScreenHotKey = nil
+    }
+
+    private func registerAllHotKeys() {
+        registerShortcut()
+        registerSearchShortcut()
+        registerNoteShortcut()
+        registerCaptureShortcuts()
+    }
+
     private func changeShortcut() {
         record(\.current, register: registerShortcut, other: { self.registerSearchShortcut(); self.registerNoteShortcut() },
                registered: { [weak self] in self?.hotKey != nil })
@@ -1169,6 +1257,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // New items appear to the left of items already added to the menu bar.
         for channel in [StatusChannel.notes, .line] {
             let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+            item.isVisible = true
             if let button = item.button {
                 button.target = self
                 button.action = #selector(statusItemClicked(_:))
@@ -1194,7 +1283,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else if channel == .notes {
             toggleNotePopover()
         } else {
-            pulseStatus(channel: .line)
             toggle()
         }
     }
@@ -1346,6 +1434,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func updateLineMenu(_ menu: NSMenu) {
+        let smartCapture = ClosureMenuItem(L("Smart Screenshot")) { [weak self] in
+            self?.notePopover?.dismiss(animated: false)
+            CaptureEngine.shared.startAreaCapture()
+        }
+        if let shortcut = Shortcut.captureArea, shortcut.key.count == 1 {
+            smartCapture.keyEquivalent = shortcut.key
+            smartCapture.keyEquivalentModifierMask = shortcut.modifiers
+        }
+        menu.addItem(smartCapture)
+
+        let fullCapture = ClosureMenuItem(L("Fullscreen Screenshot")) { [weak self] in
+            self?.notePopover?.dismiss(animated: false)
+            CaptureEngine.shared.captureFullscreen()
+        }
+        if let shortcut = Shortcut.captureFull, shortcut.key.count == 1 {
+            fullCapture.keyEquivalent = shortcut.key
+            fullCapture.keyEquivalentModifierMask = shortcut.modifiers
+        }
+        menu.addItem(fullCapture)
+
+        let recordTitle = ScreenRecorder.shared.isRecording ? L("Stop Recording") : L("Record Screen")
+        let recordItem = ClosureMenuItem(recordTitle) { [weak self] in
+            self?.toggleScreenRecording()
+        }
+        if let shortcut = Shortcut.recordScreen, shortcut.key.count == 1 {
+            recordItem.keyEquivalent = shortcut.key
+            recordItem.keyEquivalentModifierMask = shortcut.modifiers
+        }
+        menu.addItem(recordItem)
+        menu.addItem(.separator())
+
         let toggleItem = ClosureMenuItem(isRevealed ? L("Hide line") : L("Show line")) { [weak self] in
             self?.toggle()
         }
@@ -1382,6 +1501,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Where screenshots and other images come from, together.
         menu.addItem(.separator())
         menu.addItem(.sectionHeader(title: L("Screenshots")))
+        let captureCopy = ClosureMenuItem(L("Copy capture to clipboard")) {
+            CaptureEngine.copiesToClipboard.toggle()
+        }
+        captureCopy.state = CaptureEngine.copiesToClipboard ? .on : .off
+        menu.addItem(captureCopy)
+
+        let watchSystem = ClosureMenuItem(L("Watch system screenshots")) { [weak self] in
+            CaptureEngine.watchesSystemScreenshots.toggle()
+            self?.startWatcher()
+        }
+        watchSystem.state = CaptureEngine.watchesSystemScreenshots ? .on : .off
+        menu.addItem(watchSystem)
+
         let inbox = ClosureMenuItem(L("Handle screenshots")) { [weak self] in
             self?.setInbox(!Inbox.isEnabled)
         }
@@ -1425,7 +1557,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(ClosureMenuItem(L("Open screenshots folder")) { [weak self] in
             guard let self else { return }
-            NSWorkspace.shared.open(self.watcher.folder)
+            NSWorkspace.shared.open(self.watcher?.folder ?? Inbox.folder)
         })
 
         menu.addItem(.separator())
@@ -1502,6 +1634,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func updateNotesMenu(_ menu: NSMenu) {
+        let smartCapture = ClosureMenuItem(L("Smart Screenshot")) { [weak self] in
+            self?.notePopover?.dismiss(animated: false)
+            CaptureEngine.shared.startAreaCapture()
+        }
+        if let shortcut = Shortcut.captureArea, shortcut.key.count == 1 {
+            smartCapture.keyEquivalent = shortcut.key
+            smartCapture.keyEquivalentModifierMask = shortcut.modifiers
+        }
+        menu.addItem(smartCapture)
+
+        let recordTitle = ScreenRecorder.shared.isRecording ? L("Stop Recording") : L("Record Screen")
+        let recordItem = ClosureMenuItem(recordTitle) { [weak self] in
+            self?.toggleScreenRecording()
+        }
+        if let shortcut = Shortcut.recordScreen, shortcut.key.count == 1 {
+            recordItem.keyEquivalent = shortcut.key
+            recordItem.keyEquivalentModifierMask = shortcut.modifiers
+        }
+        menu.addItem(recordItem)
+        menu.addItem(.separator())
+
         let open = ClosureMenuItem(L("Clipboard history")) { [weak self] in self?.toggleNotePopover() }
         if let shortcut = Shortcut.notes, shortcut.key.count == 1 {
             open.keyEquivalent = shortcut.key
@@ -1560,7 +1713,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func appendMenuActions(to menu: NSMenu, channel: StatusChannel) {
+        menu.addItem(ClosureMenuItem(L("Shortcut Settings…")) {
+            ShortcutSettingsController.shared.show()
+        })
         menu.addItem(languageMenu())
+        menu.addItem(appearanceMenu())
         let login = ClosureMenuItem(L("Open at login")) {
             AppDelegate.toggleLaunchAtLogin()
         }
@@ -1596,6 +1753,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(ClosureMenuItem(L("Quit ClipLine"), key: "q") {
             NSApp.terminate(nil)
         })
+    }
+
+    private func appearanceMenu() -> NSMenuItem {
+        let item = NSMenuItem(title: L("Appearance"), action: nil, keyEquivalent: "")
+        let submenu = NSMenu()
+        let current = AppAppearance.shared.mode
+        for mode in AppearanceMode.allCases {
+            let entry = ClosureMenuItem(mode.title) {
+                AppAppearance.shared.mode = mode
+            }
+            entry.state = (mode == current) ? .on : .off
+            submenu.addItem(entry)
+        }
+        item.submenu = submenu
+        return item
     }
 
     private func languageMenu() -> NSMenuItem {

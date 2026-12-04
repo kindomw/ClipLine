@@ -122,8 +122,8 @@ extension SelectionChecks {
                 }
             }
         }
-        try check(surfaceBrightness.count == 2 && surfaceBrightness.allSatisfy { $0 < 0.44 },
-                  "The note surface stays dark under both light and dark application appearances")
+        try check(surfaceBrightness.count == 2 && surfaceBrightness[0] > 0.55 && surfaceBrightness[1] < 0.44,
+                  "The note surface adapts to both light and dark application appearances")
         NSApp.appearance = nil
 
         func send(_ code: Int, characters: String = "") {

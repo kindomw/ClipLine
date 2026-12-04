@@ -213,28 +213,10 @@ final class StatusIconTrackingView: NSView {
 
     override func mouseEntered(with event: NSEvent) {
         onHoverChanged?(true)
-        stopAnimating()
-        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
-        start = ProcessInfo.processInfo.systemUptime
-        drawFrame(0)
-        let tick = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] timer in
-            MainActor.assumeIsolated {
-                guard let self else { timer.invalidate(); return }
-                let elapsed = ProcessInfo.processInfo.systemUptime - self.start
-                if elapsed >= AnimatedStatusIcon.duration(self.channel) || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-                    self.stopAnimating()
-                } else {
-                    self.drawFrame(elapsed)
-                }
-            }
-        }
-        timer = tick
-        RunLoop.main.add(tick, forMode: .common)
     }
 
     override func mouseExited(with event: NSEvent) {
         onHoverChanged?(false)
-        stopAnimating()
     }
 
     override func viewDidChangeBackingProperties() {

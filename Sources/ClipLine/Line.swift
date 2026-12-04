@@ -138,11 +138,11 @@ final class Line: ObservableObject {
 
     private static let videoThumbnails = DispatchQueue(label: "local.clipline.video-thumbnails", qos: .userInitiated)
 
-    private func makeLineThumbnail(_ url: URL) -> NSImage? {
+    private func makeLineThumbnail(_ url: URL, fallbackThumbnail: NSImage? = nil) -> NSImage? {
         guard isMediaFile(url) else { return nil }
         guard isRecording(url) else { return makeThumbnail(url) }
         let pixels = Int(320 * Layout.size.scale)
-        let placeholder = NSImage(size: NSSize(width: 160, height: 90), flipped: false) { rect in
+        let placeholder = fallbackThumbnail ?? NSImage(size: NSSize(width: 160, height: 90), flipped: false) { rect in
             NSColor.darkGray.setFill()
             rect.fill()
             return true
@@ -155,6 +155,7 @@ final class Line: ObservableObject {
                 }
                 return
             }
+            guard fallbackThumbnail == nil else { return }
             let size = CGSize(width: pixels, height: pixels)
             let request = QLThumbnailGenerator.Request(fileAt: url, size: size, scale: 1, representationTypes: .thumbnail)
             QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { rep, _ in
@@ -171,10 +172,11 @@ final class Line: ObservableObject {
     // MARK: Hanging and dropping
 
     @discardableResult
-    func hang(_ url: URL, quietly: Bool = false, flying: Bool = false, byHand: Bool = false) -> UUID? {
+    func hang(_ url: URL, quietly: Bool = false, flying: Bool = false, byHand: Bool = false,
+              fallbackThumbnail: NSImage? = nil) -> UUID? {
         let standardized = url.standardizedFileURL
         guard !items.contains(where: { $0.url.standardizedFileURL == standardized && !$0.falling }),
-              let thumb = makeLineThumbnail(url) else { return nil }
+              let thumb = makeLineThumbnail(url, fallbackThumbnail: fallbackThumbnail) else { return nil }
         var item = Pegged(url: url, thumb: thumb)
         item.flying = flying
         item.kept = byHand
@@ -1026,13 +1028,23 @@ func makeThumbnail(_ url: URL, maxPixels: Int = Int(320 * Layout.size.scale)) ->
     return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
 }
 
-/// A recording shows its first frame.
+/// A recording shows a decoded video frame (at 0.1s if long enough, otherwise 0s).
 private func firstFrame(_ url: URL, maxPixels: Int) -> NSImage? {
-    let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
+    let asset = AVURLAsset(url: url)
+    let generator = AVAssetImageGenerator(asset: asset)
     generator.appliesPreferredTrackTransform = true
     generator.requestedTimeToleranceBefore = .zero
-    generator.requestedTimeToleranceAfter = .zero
+    generator.requestedTimeToleranceAfter = CMTime(seconds: 0.5, preferredTimescale: 600)
     generator.maximumSize = CGSize(width: maxPixels, height: maxPixels)
-    guard let cg = try? generator.copyCGImage(at: .zero, actualTime: nil) else { return nil }
-    return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
+    let duration = CMTimeGetSeconds(asset.duration)
+    let targetTime = (duration.isFinite && duration >= 0.1)
+        ? CMTime(seconds: 0.1, preferredTimescale: 600)
+        : .zero
+    if let cg = try? generator.copyCGImage(at: targetTime, actualTime: nil) {
+        return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
+    }
+    if targetTime != .zero, let cg = try? generator.copyCGImage(at: .zero, actualTime: nil) {
+        return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
+    }
+    return nil
 }

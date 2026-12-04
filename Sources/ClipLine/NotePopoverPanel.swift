@@ -55,7 +55,7 @@ final class NotePopoverPanel: NSPanel, NSWindowDelegate {
         super.init(contentRect: initial, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         isOpaque = false
         backgroundColor = .clear
-        appearance = NSAppearance(named: .darkAqua)
+        appearance = AppAppearance.shared.mode.nsAppearance
         hasShadow = true
         level = .popUpMenu
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
@@ -78,6 +78,14 @@ final class NotePopoverPanel: NSPanel, NSWindowDelegate {
                 guard let self, self.isOpen else { return }
                 self.reposition()
             }
+
+        NotificationCenter.default.addObserver(
+            forName: AppAppearance.didChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.appearance = AppAppearance.shared.mode.nsAppearance
+            }
+        }
     }
 
     override var canBecomeKey: Bool { true }

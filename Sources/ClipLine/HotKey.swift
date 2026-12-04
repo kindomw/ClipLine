@@ -53,6 +53,9 @@ struct Shortcut: Equatable {
     static let standard = Shortcut(keyCode: kVK_ANSI_T, modifiers: [.control, .option], key: "t")
     static let standardSearch = Shortcut(keyCode: kVK_ANSI_F, modifiers: [.control, .option], key: "f")
     static let standardNotes = Shortcut(keyCode: kVK_ANSI_V, modifiers: [.option], key: "v")
+    static let standardCaptureArea = Shortcut(keyCode: kVK_ANSI_A, modifiers: [.option], key: "a")
+    static let standardCaptureFull = Shortcut(keyCode: kVK_ANSI_A, modifiers: [.option, .shift], key: "a")
+    static let standardRecordScreen = Shortcut(keyCode: kVK_ANSI_R, modifiers: [.option], key: "r")
 
     /// ⌘Z, for Put back while the pointer is on the line. A hot key is a key
     /// on the keyboard, not a letter, so it is the key that types Z with
@@ -98,6 +101,27 @@ struct Shortcut: Equatable {
     static var notes: Shortcut? {
         get { saved("noteShortcut") ?? standardNotes }
         set { save(newValue, "noteShortcut") }
+    }
+
+    static var captureArea: Shortcut? {
+        get { saved("captureAreaShortcut") ?? standardCaptureArea }
+        set { save(newValue, "captureAreaShortcut") }
+    }
+
+    static var captureFull: Shortcut? {
+        get { saved("captureFullShortcut") ?? standardCaptureFull }
+        set { save(newValue, "captureFullShortcut") }
+    }
+
+    static var recordScreen: Shortcut? {
+        get { saved("recordScreenShortcut") ?? standardRecordScreen }
+        set { save(newValue, "recordScreenShortcut") }
+    }
+
+    static func resetDefaults() {
+        for key in ["shortcut", "searchShortcut", "noteShortcut", "captureAreaShortcut", "captureFullShortcut", "recordScreenShortcut"] {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
     }
 
     /// Nil when never changed, so the standard one applies; `.some(nil)`

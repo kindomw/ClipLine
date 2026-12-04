@@ -24,7 +24,7 @@ final class UpdateChecker {
 
     static var currentVersion: String {
         (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
-            .flatMap { $0.isEmpty ? nil : $0 } ?? "1.0.0-beta.3"
+            .flatMap { $0.isEmpty ? nil : $0 } ?? "1.1.0"
     }
 
     func check(interactive: Bool) {
